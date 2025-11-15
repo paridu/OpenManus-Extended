@@ -11,6 +11,12 @@ class TaskCoordinator:
         self.agents['planner'] = PlannerAgent()
         self.agents['executor'] = ExecutionAgent()
         self.agents['tool'] = ToolAgent() # Generic tool agent for now
+        from .ExtensionGeneratorAgent import ExtensionGeneratorAgent
+        from .DataAnalysisAgent import DataAnalysisAgent # <--- NEW IMPORT
+        # Note: In a real system, the LLM client would be passed to the agent
+        # For this simplified coordinator, we'll initialize it with placeholders
+        self.agents['extension_generator'] = ExtensionGeneratorAgent(llm_client=None, coordinator=self)
+        self.agents['data_analysis'] = DataAnalysisAgent(llm_client=None, coordinator=self) # <--- NEW AGENT
         self.tools = self._initialize_tools()
 
     def _initialize_tools(self):
@@ -18,10 +24,16 @@ class TaskCoordinator:
         from src.tools.web_browser import WebBrowserTool
         from src.tools.code_executor import CodeExecutorTool
         from src.tools.data_retriever import DataRetrieverTool
+        from src.tools.extension_generator_tool import ExtensionGeneratorTool
+        from src.tools.image_generator_tool import ImageGeneratorTool
+        from src.tools.data_analysis_tool import DataAnalysisTool # <--- NEW IMPORT
         return {
             'web_browser': WebBrowserTool(),
             'code_executor': CodeExecutorTool(),
             'data_retriever': DataRetrieverTool(),
+            'extension_generator': ExtensionGeneratorTool(llm_client=None), # Placeholder LLM client
+            'image_generator': ImageGeneratorTool(llm_client=None), # Placeholder LLM client
+            'data_analysis': DataAnalysisTool(llm_client=None), # <--- NEW TOOL
         }
 
     def execute_task(self, task_description):
@@ -82,6 +94,18 @@ class ToolAgent:
                 return tool.execute_code(**tool_args)
             elif tool_name == 'data_retriever':
                 return tool.retrieve_data(**tool_args)
+            elif tool_name == 'extension_generator':
+                # The tool's execute method is designed to be called by the LLM
+                # For this placeholder, we call the main function
+                return tool.generate_extension(**tool_args)
+            elif tool_name == 'image_generator':
+                # The tool's execute method is designed to be called by the LLM
+                # For this placeholder, we call the main function
+                return tool.generate_image(**tool_args)
+            elif tool_name == 'data_analysis':
+                # The tool's execute method is designed to be called by the LLM
+                # We call the execute method which handles routing to load_data or analyze_and_visualize
+                return tool.execute(**tool_args)
             else:
                 return f"Tool '{tool_name}' not yet fully implemented."
         else:
